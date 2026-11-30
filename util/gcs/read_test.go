@@ -318,9 +318,11 @@ func TestOffsetHack(t *testing.T) {
 
 func TestListBuilds(t *testing.T) {
 	path := newPathOrDie("gs://bucket/path/to/build/")
+	localPath := newPathOrDie("/local/path/to/build/")
 	cases := []struct {
 		name     string
 		ctx      context.Context
+		path     *Path
 		iterator fakeIterator
 		offset   *Path
 
@@ -353,18 +355,52 @@ func TestListBuilds(t *testing.T) {
 			name: "presubmit symlinks work correctly",
 			iterator: fakeIterator{
 				objects: []storage.ObjectAttrs{
-					link(path, "first", "gs://another-bucket/path/inside"),
-					link(path, "second", "gs://second-bucket/somewhere"),
+					link(path, "first", "gs://bucket/path/inside"),
+					link(path, "second", "gs://bucket/somewhere"),
 				},
 			},
 			expected: []Build{
 				{
-					Path:     newPathOrDie("gs://second-bucket/somewhere/"),
+					Path:     newPathOrDie("gs://bucket/somewhere/"),
 					baseName: "second",
 				},
 				{
-					Path:     newPathOrDie("gs://another-bucket/path/inside/"),
+					Path:     newPathOrDie("gs://bucket/path/inside/"),
 					baseName: "first",
+				},
+			},
+		},
+		{
+			name: "cross-bucket, non-gs, and malformed symlinks are ignored",
+			iterator: fakeIterator{
+				objects: []storage.ObjectAttrs{
+					link(path, "first", "gs://another-bucket/path/inside"),
+					link(path, "second", "gs://bucket/somewhere"),
+					link(path, "third", "file:///etc/passwd"),
+					link(path, "fourth", "file://bucket/etc/passwd"),
+					link(path, "fifth", "file://another-bucket/etc/passwd"),
+					link(path, "sixth", "//bucket/path"),
+					link(path, "seventh", "//another-bucket/path"),
+					link(path, "eighth", "https://bucket/path"),
+					link(path, "ninth", "gs:///empty-host/path"),
+					link(path, "tenth", "gs://bucket/path?query=1"),
+					link(path, "eleventh", "://malformed-url"),
+				},
+			},
+			expected: []Build{
+				{
+					Path:     newPathOrDie("gs://bucket/somewhere/"),
+					baseName: "second",
+				},
+			},
+		},
+		{
+			name: "empty host link is ignored when gcsPath bucket is empty",
+			path: &localPath,
+			iterator: fakeIterator{
+				objects: []storage.ObjectAttrs{
+					link(localPath, "first", "gs:///empty-host/path"),
+					link(localPath, "second", "file:///etc/passwd"),
 				},
 			},
 		},
@@ -494,30 +530,30 @@ func TestListBuilds(t *testing.T) {
 			name: "listing latest presubmit symlinks handles numbers",
 			iterator: fakeIterator{
 				objects: []storage.ObjectAttrs{
-					link(path, "100", "gs://another-bucket/path/inside/100"),
-					link(path, "101", "gs://second-bucket/somewhere/101"),
-					link(path, "202", "gs://third-bucket/else/202"),
-					link(path, "2004", "gs://third-bucket/else/2004"),
-					link(path, "30", "gs://third-bucket/else/30"),
-					link(path, "303", "gs://third-bucket/else/303"),
+					link(path, "100", "gs://bucket/path/inside/100"),
+					link(path, "101", "gs://bucket/somewhere/101"),
+					link(path, "202", "gs://bucket/else/202"),
+					link(path, "2004", "gs://bucket/else/2004"),
+					link(path, "30", "gs://bucket/else/30"),
+					link(path, "303", "gs://bucket/else/303"),
 				},
 			},
 			offset: pResolveOrDie(path, "100"),
 			expected: []Build{
 				{
-					Path:     newPathOrDie("gs://third-bucket/else/2004/"),
+					Path:     newPathOrDie("gs://bucket/else/2004/"),
 					baseName: "2004",
 				},
 				{
-					Path:     newPathOrDie("gs://third-bucket/else/303/"),
+					Path:     newPathOrDie("gs://bucket/else/303/"),
 					baseName: "303",
 				},
 				{
-					Path:     newPathOrDie("gs://third-bucket/else/202/"),
+					Path:     newPathOrDie("gs://bucket/else/202/"),
 					baseName: "202",
 				},
 				{
-					Path:     newPathOrDie("gs://second-bucket/somewhere/101/"),
+					Path:     newPathOrDie("gs://bucket/somewhere/101/"),
 					baseName: "101",
 				},
 			},
@@ -526,15 +562,15 @@ func TestListBuilds(t *testing.T) {
 			name: "listing latest presubmit symlinks work correctly",
 			iterator: fakeIterator{
 				objects: []storage.ObjectAttrs{
-					link(path, "first", "gs://another-bucket/path/inside"),
-					link(path, "second", "gs://second-bucket/somewhere"),
-					link(path, "third", "gs://third-bucket/else"),
+					link(path, "first", "gs://bucket/path/inside"),
+					link(path, "second", "gs://bucket/somewhere"),
+					link(path, "third", "gs://bucket/else"),
 				},
 			},
 			offset: pResolveOrDie(path, "second"),
 			expected: []Build{
 				{
-					Path:     newPathOrDie("gs://third-bucket/else/"),
+					Path:     newPathOrDie("gs://bucket/else/"),
 					baseName: "third",
 				},
 			},
@@ -543,12 +579,16 @@ func TestListBuilds(t *testing.T) {
 
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			fl := fakeLister{path: tc.iterator}
+			listPath := path
+			if tc.path != nil {
+				listPath = *tc.path
+			}
+			fl := fakeLister{listPath: tc.iterator}
 			ctx := tc.ctx
 			if ctx == nil {
 				ctx = context.Background()
 			}
-			actual, err := ListBuilds(ctx, fl, path, tc.offset)
+			actual, err := ListBuilds(ctx, fl, listPath, tc.offset)
 			switch {
 			case err != nil:
 				if !tc.err {

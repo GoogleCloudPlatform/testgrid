@@ -940,20 +940,20 @@ func TestListBuilds(t *testing.T) {
 						{
 							Name: "job/2",
 							Metadata: map[string]string{
-								"link": "gs://foo/bar333", // intentionally larger than job 20 and 4
+								"link": "gs://other-prefix/bar333", // intentionally larger than job 20 and 4
 							},
 						},
 						{
 							Name: "job/20",
 							Metadata: map[string]string{
-								"link": "gs://foo/bar222",
+								"link": "gs://other-prefix/bar222",
 							},
 						},
 						{
 
 							Name: "job/4",
 							Metadata: map[string]string{
-								"link": "gs://foo/bar111",
+								"link": "gs://other-prefix/bar111",
 							},
 						},
 					},
@@ -965,21 +965,21 @@ func TestListBuilds(t *testing.T) {
 			},
 			expected: []gcs.Build{
 				{
-					Path: newPathOrDie("gs://foo/bar222/"),
+					Path: newPathOrDie("gs://other-prefix/bar222/"),
 					// baseName: 20
 				},
 				{
 					Path: newPathOrDie("gs://prefix/job/10/"),
 				},
 				{
-					Path: newPathOrDie("gs://foo/bar111/"),
+					Path: newPathOrDie("gs://other-prefix/bar111/"),
 					// baseName: 4
 				},
 				{
 					Path: newPathOrDie("gs://prefix/job/3/"),
 				},
 				{
-					Path: newPathOrDie("gs://foo/bar333/"),
+					Path: newPathOrDie("gs://other-prefix/bar333/"),
 					// baseName: 2
 				},
 				{
@@ -1009,20 +1009,20 @@ func TestListBuilds(t *testing.T) {
 						{
 							Name: "job/2",
 							Metadata: map[string]string{
-								"link": "gs://foo/bar333", // intentionally larger than job 20 and 4
+								"link": "gs://other-prefix/bar333", // intentionally larger than job 20 and 4
 							},
 						},
 						{
 							Name: "job/20",
 							Metadata: map[string]string{
-								"link": "gs://foo/bar222",
+								"link": "gs://other-prefix/bar222",
 							},
 						},
 						{
 
 							Name: "job/4",
 							Metadata: map[string]string{
-								"link": "gs://foo/bar111",
+								"link": "gs://other-prefix/bar111",
 							},
 						},
 					},
@@ -1034,7 +1034,7 @@ func TestListBuilds(t *testing.T) {
 			},
 			expected: []gcs.Build{
 				{
-					Path: newPathOrDie("gs://foo/bar222/"),
+					Path: newPathOrDie("gs://other-prefix/bar222/"),
 					// baseName: 20
 				},
 				{
