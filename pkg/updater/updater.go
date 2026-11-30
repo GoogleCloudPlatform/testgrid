@@ -450,6 +450,14 @@ func TestGroupPath(g gcs.Path, gridPrefix, groupName string) (*gcs.Path, error) 
 	if np.Bucket() != g.Bucket() {
 		return nil, fmt.Errorf("testGroup %s should not change bucket", name)
 	}
+	obj := np.Object()
+	if path.Clean(obj) != obj {
+		return nil, fmt.Errorf("testGroup %s is not a clean path", obj)
+	}
+	prefix := path.Join(path.Dir(g.Object()), gridPrefix)
+	if prefix != "." && !strings.HasPrefix(obj, prefix+"/") {
+		return nil, fmt.Errorf("testGroup %s should not escape %s", obj, prefix)
+	}
 	return np, nil
 }
 

@@ -73,6 +73,29 @@ func TestTabStatePath(t *testing.T) {
 			tabName:        "some-tab",
 			expected:       newPathOrDie("gs://bucket/tab-state/dashboard/some-tab"),
 		},
+		{
+			name:           "tab_prefix_escape_errors",
+			tabStatePrefix: "tabs",
+			dashboardName:  "dashboard",
+			tabName:        "x/../../../config",
+		},
+		{
+			name:           "cross_dashboard_escape_errors",
+			tabStatePrefix: "tabs",
+			dashboardName:  "dash-a",
+			tabName:        "../dash-b/tab1",
+		},
+		{
+			name:          "root_prefix_overwrite_config_errors",
+			dashboardName: "dashboard",
+			tabName:       "../config",
+		},
+		{
+			name:           "percent_encoded_escape_errors",
+			tabStatePrefix: "tabs",
+			dashboardName:  "dashboard",
+			tabName:        "%2e%2e/%2e%2e/config",
+		},
 	}
 
 	for _, tc := range cases {
