@@ -25,7 +25,7 @@ spec:
       serviceAccountName: tabulator
       containers:
       - name: tabulator
-        image: gcr.io/k8s-testgrid/tabulator:v20261123-v0.0.179-4-g5d17de4b
+        image: gcr.io/k8s-testgrid/tabulator:v20261130-v0.0.179-18-g3d50f2d8
         ports:
         - name: metrics
           containerPort: 2112
