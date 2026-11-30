@@ -18,10 +18,12 @@ limitations under the License.
 package main
 
 import (
+	"errors"
 	"flag"
 	"fmt"
 	"net"
 	"net/http"
+	"os"
 	"time"
 
 	"github.com/sirupsen/logrus"
@@ -35,25 +37,34 @@ type options struct {
 	router   api.RouterOptions
 }
 
-func gatherOptions() (options, error) {
+func gatherOptions(fs *flag.FlagSet, args []string) (options, error) {
 	var o options
-	flag.StringVar(&o.router.HomeBucket, "scope", "", "Local or cloud TestGrid context to read from")
-	flag.StringVar(&o.router.GcsCredentials, "gcp-service-account", "", "/path/to/gcp/creds (use local creds if empty)")
-	flag.StringVar(&o.httpPort, "port", "8080", "Alias for http-port")
-	flag.StringVar(&o.httpPort, "http-port", "8080", "Port to deploy REST server to")
-	flag.StringVar(&o.grpcPort, "grpc-port", "50051", "Port to deploy gRPC server to")
-	flag.StringVar(&o.router.AccessControlAllowOrigin, "allowed-origin", "", "Allowed 'Access-Control-Allow-Origin' for HTTP calls, if any")
-	flag.StringVar(&o.router.TabPathPrefix, "tab", "tabs", "Read tab states under this path")
-	flag.StringVar(&o.router.SummaryPathPrefix, "summary", "summary", "Read summaries under this path.")
-	flag.DurationVar(&o.router.Timeout, "timeout", 10*time.Minute, "Maximum time allocated to complete one request")
-	flag.Parse()
+	fs.StringVar(&o.router.HomeBucket, "scope", "", "Local or cloud TestGrid context to read from")
+	fs.Func("allowed-scope", "Additional ?scope= value clients may request (repeatable); --scope is always allowed", func(v string) error {
+		if v == "" {
+			return errors.New("allowed-scope must not be empty")
+		}
+		o.router.AllowedScopes = append(o.router.AllowedScopes, v)
+		return nil
+	})
+	fs.StringVar(&o.router.GcsCredentials, "gcp-service-account", "", "/path/to/gcp/creds (use local creds if empty)")
+	fs.StringVar(&o.httpPort, "port", "8080", "Alias for http-port")
+	fs.StringVar(&o.httpPort, "http-port", "8080", "Port to deploy REST server to")
+	fs.StringVar(&o.grpcPort, "grpc-port", "50051", "Port to deploy gRPC server to")
+	fs.StringVar(&o.router.AccessControlAllowOrigin, "allowed-origin", "", "Allowed 'Access-Control-Allow-Origin' for HTTP calls, if any")
+	fs.StringVar(&o.router.TabPathPrefix, "tab", "tabs", "Read tab states under this path")
+	fs.StringVar(&o.router.SummaryPathPrefix, "summary", "summary", "Read summaries under this path.")
+	fs.DurationVar(&o.router.Timeout, "timeout", 10*time.Minute, "Maximum time allocated to complete one request")
+	if err := fs.Parse(args); err != nil {
+		return o, err
+	}
 
 	return o, nil
 }
 
 func main() {
 	log := logrus.WithField("component", "api")
-	opt, err := gatherOptions()
+	opt, err := gatherOptions(flag.CommandLine, os.Args[1:])
 	if err != nil {
 		log.WithError(err).Fatal("Can't parse options")
 	}

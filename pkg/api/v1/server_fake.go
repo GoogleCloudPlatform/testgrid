@@ -21,7 +21,6 @@ import (
 	"context"
 	"fmt"
 	"io"
-	"io/ioutil"
 	"testing"
 	"time"
 
@@ -90,6 +89,7 @@ func setupTestServer(t *testing.T, configurations map[string]*pb.Configuration, 
 	return Server{
 		Client:            fc,
 		DefaultBucket:     serverDefaultBucket, // Needs test coverage
+		AllowedScopes:     []string{"gs://example", "gs://k9s"},
 		TabPathPrefix:     serverTabPathPrefix,
 		SummaryPathPrefix: serverSummaryPathPrefix,
 		Timeout:           10 * time.Second, // Needs test coverage
@@ -105,7 +105,7 @@ func (f fakeClient) Open(ctx context.Context, path gcs.Path) (io.ReadCloser, *st
 	if !exists {
 		return nil, nil, fmt.Errorf("fake file %s does not exist", path.String())
 	}
-	return ioutil.NopCloser(bytes.NewReader(data)), &storage.ReaderObjectAttrs{}, nil
+	return io.NopCloser(bytes.NewReader(data)), &storage.ReaderObjectAttrs{}, nil
 }
 
 func (f fakeClient) Upload(ctx context.Context, path gcs.Path, bytes []byte, b bool, s string) (*storage.ObjectAttrs, error) {
