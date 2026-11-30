@@ -38,7 +38,23 @@ const (
 
 var (
 	errScopeNotProvided = errors.New("scope is not provided")
+	errScopeNotAllowed  = errors.New("scope is not in the server's allowed-scope list")
 )
+
+// scopeAllowed returns true when the caller-supplied scope matches the
+// operator-configured default bucket or an entry in AllowedScopes. An empty
+// scope is always allowed (it selects the default bucket).
+func (s *Server) scopeAllowed(scope string) bool {
+	if scope == "" || scope == s.DefaultBucket {
+		return true
+	}
+	for _, allowed := range s.AllowedScopes {
+		if scope == allowed {
+			return true
+		}
+	}
+	return false
+}
 
 // Cached contains a config and a mapping of "normalized" names to actual resources.
 // Avoid using normalized names: normalization is costly and the raw name itself works better as a key.
@@ -82,6 +98,9 @@ func (c *cachedConfig) generateNormalCache() {
 }
 
 func (s *Server) configPath(scope string) (path *gcs.Path, isDefault bool, err error) {
+	if !s.scopeAllowed(scope) {
+		return nil, false, errScopeNotAllowed
+	}
 	if scope != "" {
 		path, err = gcs.NewPath(fmt.Sprintf("%s/%s", scope, configFileName))
 		return path, false, err
@@ -97,7 +116,10 @@ func (s *Server) configPath(scope string) (path *gcs.Path, isDefault bool, err e
 // Does not expose wrapped errors to the user, instead logging them to the console.
 func (s *Server) getConfig(ctx context.Context, log *logrus.Entry, scope string) (*cachedConfig, error) {
 	configPath, isDefault, err := s.configPath(scope)
-	if err != nil || configPath == nil {
+	if err != nil {
+		return nil, err
+	}
+	if configPath == nil {
 		return nil, errScopeNotProvided
 	}
 

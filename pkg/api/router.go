@@ -37,6 +37,7 @@ import (
 type RouterOptions struct {
 	GcsCredentials           string
 	HomeBucket               string
+	AllowedScopes            []string
 	TabPathPrefix            string
 	SummaryPathPrefix        string
 	AccessControlAllowOrigin string
@@ -83,6 +84,7 @@ func GetServer(options RouterOptions, storageClient *storage.Client) (*v1.Server
 	return &v1.Server{
 		Client:                   gcs.NewClient(storageClient),
 		DefaultBucket:            options.HomeBucket,
+		AllowedScopes:            options.AllowedScopes,
 		TabPathPrefix:            options.TabPathPrefix,
 		SummaryPathPrefix:        options.SummaryPathPrefix,
 		AccessControlAllowOrigin: options.AccessControlAllowOrigin,

@@ -17,6 +17,7 @@ limitations under the License.
 package v1
 
 import (
+	"errors"
 	"testing"
 
 	"github.com/GoogleCloudPlatform/testgrid/config/snapshot"
@@ -142,9 +143,11 @@ func TestConfigPath(t *testing.T) {
 	tests := []struct {
 		name          string
 		defaultBucket string
+		allowedScopes []string
 		scopeParam    string
 		expected      *gcs.Path
 		expectDefault bool
+		wantErr       error
 	}{
 		{
 			name:          "Defaults to default",
@@ -155,27 +158,69 @@ func TestConfigPath(t *testing.T) {
 		{
 			name:          "Use config if specified",
 			defaultBucket: "gs://wrong",
+			allowedScopes: []string{"gs://example/path"},
 			scopeParam:    "gs://example/path",
 			expected:      getPathOrDie(t, "gs://example/path/config"),
 		},
 		{
-			name:       "Do not require a default",
-			scopeParam: "gs://example/path",
-			expected:   getPathOrDie(t, "gs://example/path/config"),
+			name:          "Do not require a default",
+			allowedScopes: []string{"gs://example/path"},
+			scopeParam:    "gs://example/path",
+			expected:      getPathOrDie(t, "gs://example/path/config"),
 		},
 		{
-			name: "Return error if no way to find config",
+			name:          "Allow scope matching defaultBucket explicitly",
+			defaultBucket: "gs://example",
+			scopeParam:    "gs://example",
+			expected:      getPathOrDie(t, "gs://example/config"),
+		},
+		{
+			name:          "Reject scope not in allowlist",
+			defaultBucket: "gs://example",
+			allowedScopes: []string{"gs://allowed"},
+			scopeParam:    "file:///etc",
+			wantErr:       errScopeNotAllowed,
+		},
+		{
+			name:          "Reject arbitrary GCS bucket not in allowlist",
+			defaultBucket: "gs://example",
+			allowedScopes: []string{"gs://allowed"},
+			scopeParam:    "gs://victim-bucket",
+			wantErr:       errScopeNotAllowed,
+		},
+		{
+			name:          "Reject prefix match of allowed scope",
+			defaultBucket: "gs://example",
+			allowedScopes: []string{"gs://allowed"},
+			scopeParam:    "gs://allowed/subpath",
+			wantErr:       errScopeNotAllowed,
+		},
+		{
+			name:          "Reject path traversal from allowed scope",
+			defaultBucket: "gs://example",
+			allowedScopes: []string{"gs://allowed"},
+			scopeParam:    "gs://allowed/../victim",
+			wantErr:       errScopeNotAllowed,
+		},
+		{
+			name:    "Return error if no way to find config",
+			wantErr: errScopeNotProvided,
 		},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
 			s := Server{
 				DefaultBucket: test.defaultBucket,
+				AllowedScopes: test.allowedScopes,
 			}
 
 			result, isDefault, err := s.configPath(test.scopeParam)
-			if test.expected == nil && err == nil {
-				t.Fatalf("Expected an error, but got none")
+			if !errors.Is(err, test.wantErr) {
+				t.Fatalf("configPath(%q) err = %v, want %v", test.scopeParam, err, test.wantErr)
+			}
+
+			if test.wantErr != nil && result != nil {
+				t.Errorf("configPath(%q) = %v, want nil", test.scopeParam, result)
 			}
 
 			if test.expectDefault != isDefault {
@@ -186,5 +231,42 @@ func TestConfigPath(t *testing.T) {
 				t.Errorf("Want %s, but got %s", test.expected.String(), result.String())
 			}
 		})
+	}
+}
+
+func TestGetConfigRejectsDisallowedScope(t *testing.T) {
+	s := Server{
+		DefaultBucket: "gs://example",
+		AllowedScopes: []string{"gs://allowed"},
+	}
+	tests := []struct {
+		name  string
+		scope string
+	}{
+		{name: "file_scheme", scope: "file:///etc"},
+		{name: "unlisted_gcs_bucket", scope: "gs://victim-bucket"},
+		{name: "prefix_subpath", scope: "gs://allowed/subpath"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			cfg, err := s.getConfig(t.Context(), nil, tc.scope)
+			if !errors.Is(err, errScopeNotAllowed) {
+				t.Errorf("getConfig(%q) err = %v, want %v", tc.scope, err, errScopeNotAllowed)
+			}
+			if cfg != nil {
+				t.Errorf("getConfig(%q) = %v, want nil", tc.scope, cfg)
+			}
+		})
+	}
+}
+
+func TestGetConfigMissingScope(t *testing.T) {
+	var s Server
+	cfg, err := s.getConfig(t.Context(), nil, "")
+	if !errors.Is(err, errScopeNotProvided) {
+		t.Errorf("getConfig(\"\") err = %v, want %v", err, errScopeNotProvided)
+	}
+	if cfg != nil {
+		t.Errorf("getConfig(\"\") = %v, want nil", cfg)
 	}
 }

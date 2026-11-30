@@ -29,6 +29,7 @@ import (
 type Server struct {
 	Client                   gcs.ConditionalClient
 	DefaultBucket            string
+	AllowedScopes            []string
 	TabPathPrefix            string
 	SummaryPathPrefix        string
 	AccessControlAllowOrigin string
