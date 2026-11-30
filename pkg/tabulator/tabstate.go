@@ -23,6 +23,7 @@ import (
 	"fmt"
 	"net/url"
 	"path"
+	"strings"
 	"sync"
 	"time"
 
@@ -356,6 +357,25 @@ func TabStatePath(configPath gcs.Path, tabPrefix, dashboardName, tabName string)
 	}
 	if np.Bucket() != configPath.Bucket() {
 		return nil, fmt.Errorf("tabState %s should not change bucket", name)
+	}
+	obj := np.Object()
+	if path.Clean(obj) != obj {
+		return nil, fmt.Errorf("tabState %s is not a clean path", obj)
+	}
+	configDir := path.Dir(configPath.Object())
+	tabPrefixDir := path.Join(configDir, tabPrefix)
+	dashDir := path.Join(tabPrefixDir, dashboardName)
+	if tabPrefixDir != "." && !strings.HasPrefix(dashDir, tabPrefixDir+"/") && dashDir != tabPrefixDir {
+		return nil, fmt.Errorf("dashboard %s should not escape %s", dashboardName, tabPrefixDir)
+	}
+	if configDir != "." && !strings.HasPrefix(dashDir, configDir+"/") && dashDir != configDir {
+		return nil, fmt.Errorf("dashboard %s should not escape %s", dashboardName, configDir)
+	}
+	if dashDir != "." && !strings.HasPrefix(obj, dashDir+"/") {
+		return nil, fmt.Errorf("tabState %s should not escape %s", obj, dashDir)
+	}
+	if (dashboardName != "" || tabName != "") && obj == configPath.Object() {
+		return nil, fmt.Errorf("tabState %s should not overwrite config %s", obj, configPath.Object())
 	}
 	return np, nil
 }

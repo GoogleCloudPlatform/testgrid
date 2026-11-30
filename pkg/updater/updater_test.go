@@ -496,6 +496,16 @@ func TestTestGroupPath(t *testing.T) {
 			name:      "resolve reference fails",
 			groupName: "http://bucket/config",
 		},
+		{
+			name:       "grid_prefix_escape_errors",
+			gridPrefix: "grid",
+			groupName:  "../config",
+		},
+		{
+			name:       "percent_encoded_escape_errors",
+			gridPrefix: "grid",
+			groupName:  "%2e%2e/%2e%2e/config",
+		},
 	}
 
 	for _, tc := range cases {
