@@ -229,15 +229,20 @@ func ListBuilds(parent context.Context, lister Lister, gcsPath Path, after *Path
 			// links created by bootstrap.py have a space
 			link = strings.TrimSpace(link)
 			u, err := url.Parse(link)
-			if err != nil {
-				return nil, fmt.Errorf("parse %s link: %v", objAttrs.Name, err)
+			if err != nil || u.Scheme != "gs" || u.Host == "" || u.Host != gcsPath.Bucket() {
+				// Object metadata is writable by whoever uploaded the
+				// object, so a malformed link or symlink outside the
+				// listed gs:// bucket must be ignored rather than
+				// failing ListBuilds or redirecting the updater's
+				// credentials.
+				continue
 			}
 			if !strings.HasSuffix(u.Path, "/") {
 				u.Path += "/"
 			}
 			var linkPath Path
 			if err := linkPath.SetURL(u); err != nil {
-				return nil, fmt.Errorf("bad %s link path %s: %w", objAttrs.Name, u, err)
+				continue
 			}
 			all = append(all, Build{
 				Path:     linkPath,
