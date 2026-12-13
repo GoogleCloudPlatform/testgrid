@@ -91,7 +91,7 @@ go_repositories()
 
 go_rules_dependencies()
 
-go_register_toolchains(version = "1.26.11")
+go_register_toolchains(version = "1.27.5")
 
 gazelle_dependencies()
 
