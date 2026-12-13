@@ -335,10 +335,9 @@ type TestResultComparison_TestResultField struct {
 	// proto. The value of that field will be used to evaluate.
 	//
 	// Accepted junit values for junit results are:
-	//
-	//	name: name of the test case
-	//	error_count: 1 if the test case has an error message
-	//	failure_count: 1 if the test case has a failure message
+	//   name: name of the test case
+	//   error_count: 1 if the test case has an error message
+	//   failure_count: 1 if the test case has a failure message
 	//
 	// NOTE: Only supported for string and numerical values.
 	TestResultField string `protobuf:"bytes,3,opt,name=test_result_field,json=testResultField,proto3,oneof"`
@@ -349,8 +348,7 @@ type TestResultComparison_TestResultErrorField struct {
 	// proto. The value of that field will be used to evaluate.
 	//
 	// Accepted values for junit results are:
-	//
-	//	exception_type: the failure and/or error message.
+	//   exception_type: the failure and/or error message.
 	//
 	// NOTE: Only supported for string and numerical values
 	TestResultErrorField string `protobuf:"bytes,4,opt,name=test_result_error_field,json=testResultErrorField,proto3,oneof"`
