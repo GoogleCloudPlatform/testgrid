@@ -536,8 +536,7 @@ type TestGroup struct {
 	// A leading - before the tag means this tag should not be present
 	// in the target.
 	// Example:
-	//
-	//	contains tag1, but not tag2: test_tag_pattern = 'tag1 -tag2'
+	//  contains tag1, but not tag2: test_tag_pattern = 'tag1 -tag2'
 	TestTagPattern string `protobuf:"bytes,35,opt,name=test_tag_pattern,json=testTagPattern,proto3" json:"test_tag_pattern,omitempty"`
 	// DEPRECATED: use dashboard_tab.beta_autobug_options instead.
 	//
@@ -2493,7 +2492,7 @@ type HealthAnalysisOptions struct {
 	// e.g. test name: "//path/to/test - env", regex: ` - \w+`
 	// The regex will match " - env" in the above test name and give a group of:
 	// //path/to/test  <- Group Name
-	//   - env       <- Group Member
+	//     - env       <- Group Member
 	GroupingRegex string `protobuf:"bytes,5,opt,name=grouping_regex,json=groupingRegex,proto3" json:"grouping_regex,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -2636,20 +2635,18 @@ type TestNameConfig_NameElement struct {
 	// 'Tests name': The name of a test case
 	// 'Commit': The commit number of the build
 	// 'Context', 'Thread': The info extracted from each junit files:
-	//   - junit_core-os_01.xml -> Context: core-os, Thread: 01
-	//   - junit_runner.xml -> Context: runner
-	//   - junit_01.xml -> Thread: 01
-	//
+	//    - junit_core-os_01.xml -> Context: core-os, Thread: 01
+	//    - junit_runner.xml -> Context: runner
+	//    - junit_01.xml -> Thread: 01
 	// or any metadata key from finished.json, which is copied from your test
 	// suite.
 	//
 	// A valid sample TestNameConfig looks like:
 	// test_name_config:
-	//
-	//	name_elements:
-	//	- target_config: Tests name
-	//	- target_config: Context
-	//	name_format: '%s [%s]'
+	//   name_elements:
+	//   - target_config: Tests name
+	//   - target_config: Context
+	//   name_format: '%s [%s]'
 	TargetConfig string `protobuf:"bytes,2,opt,name=target_config,json=targetConfig,proto3" json:"target_config,omitempty"`
 	// Whether to use the build-target name
 	BuildTarget bool `protobuf:"varint,3,opt,name=build_target,json=buildTarget,proto3" json:"build_target,omitempty"`

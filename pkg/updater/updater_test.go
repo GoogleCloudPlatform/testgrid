@@ -2415,7 +2415,7 @@ func Test_ShrinkGridInline(t *testing.T) {
 					},
 				},
 			},
-			ceiling: 200,
+			ceiling: 400,
 			want: func(tg *configpb.TestGroup, cols []InflatedColumn, issues map[string][]string) *statepb.Grid {
 				expect := []InflatedColumn{
 					{
@@ -2436,7 +2436,7 @@ func Test_ShrinkGridInline(t *testing.T) {
 				buf, _ := gcs.MarshalGrid(grid)
 				orig := len(buf)
 
-				truncateLastColumn(expect, orig, 200, "byte")
+				truncateLastColumn(expect, orig, 400, "byte")
 
 				return constructGridFromGroupConfig(logger, tg, expect, issues)
 			},
@@ -2496,7 +2496,7 @@ func Test_ShrinkGridInline(t *testing.T) {
 					},
 				},
 			},
-			ceiling: 200,
+			ceiling: 400,
 			want: func(tg *configpb.TestGroup, cols []InflatedColumn, issues map[string][]string) *statepb.Grid {
 				expect := []InflatedColumn{
 					// Drop the rows that are empty after trimming (e.g. row-1 and row-2).
@@ -2517,7 +2517,7 @@ func Test_ShrinkGridInline(t *testing.T) {
 				buf, _ := gcs.MarshalGrid(grid)
 				orig := len(buf)
 
-				truncateLastColumn(expect, orig, 200, "byte")
+				truncateLastColumn(expect, orig, 400, "byte")
 
 				return constructGridFromGroupConfig(logger, tg, expect, issues)
 			},

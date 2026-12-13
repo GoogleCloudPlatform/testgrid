@@ -93,10 +93,8 @@ type Metric struct {
 	Name  string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"` // Name of metric, such as duration
 	// Sparse encoding of values. Indices is a list of pairs of <index, count>
 	// that details columns with metric values. So given:
-	//
-	//	Indices: [0, 2, 6, 4]
-	//	Values: [0.1,0.2,6.1,6.2,6.3,6.4]
-	//
+	//   Indices: [0, 2, 6, 4]
+	//   Values: [0.1,0.2,6.1,6.2,6.3,6.4]
 	// Decoded 12-value equivalent is:
 	// [0.1, 0.2, nil, nil, nil, nil, 6.1, 6.2, 6.3, 6.4, nil, nil, ...]
 	Indices       []int32   `protobuf:"varint,2,rep,packed,name=indices,proto3" json:"indices,omitempty"` // n=index of first value, n+1=count of filled values
@@ -725,11 +723,9 @@ type Row struct {
 	Id string `protobuf:"bytes,2,opt,name=id,proto3" json:"id,omitempty"`
 	// Results for this row, run-length encoded to reduce size/improve
 	// performance. Thus (encoded -> decoded equivalent):
-	//
-	//	[0, 3, 5, 4] -> [0, 0, 0, 5, 5, 5, 5]
-	//	[5, 1] -> [5]
-	//	[1, 5] -> [1, 1, 1, 1, 1]
-	//
+	//   [0, 3, 5, 4] -> [0, 0, 0, 5, 5, 5, 5]
+	//   [5, 1] -> [5]
+	//   [1, 5] -> [1, 1, 1, 1, 1]
 	// The decoded values are Result enums
 	Results []int32 `protobuf:"varint,3,rep,packed,name=results,proto3" json:"results,omitempty"`
 	// Test IDs for each test result in this test case.
