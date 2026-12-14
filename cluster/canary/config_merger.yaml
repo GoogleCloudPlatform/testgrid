@@ -25,7 +25,7 @@ spec:
       serviceAccountName: config-merger
       containers:
       - name: config-merger
-        image: gcr.io/k8s-testgrid/config_merger:v20261130-v0.0.179-18-g3d50f2d8
+        image: gcr.io/k8s-testgrid/config_merger:v20261213-v0.0.179-21-g5c3c10b4
         ports:
         - name: metrics
           containerPort: 2112
