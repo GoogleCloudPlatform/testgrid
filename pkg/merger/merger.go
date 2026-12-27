@@ -17,6 +17,7 @@ limitations under the License.
 package merger
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -26,7 +27,7 @@ import (
 	"cloud.google.com/go/storage"
 	"github.com/golang/protobuf/proto"
 	"github.com/sirupsen/logrus"
-	yaml "sigs.k8s.io/yaml/goyaml.v2"
+	yaml "sigs.k8s.io/yaml/goyaml.v3"
 
 	"github.com/GoogleCloudPlatform/testgrid/config"
 	configpb "github.com/GoogleCloudPlatform/testgrid/pb/config"
@@ -54,7 +55,9 @@ type Source struct {
 
 // ParseAndCheck parses and checks the configuration file for common errors
 func ParseAndCheck(data []byte) (list MergeList, err error) {
-	err = yaml.UnmarshalStrict(data, &list)
+	decoder := yaml.NewDecoder(bytes.NewReader(data))
+	decoder.KnownFields(true)
+	err = decoder.Decode(&list)
 	if err != nil {
 		return
 	}
